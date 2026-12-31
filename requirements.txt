@@ -3,3 +3,5 @@ weasyprint
 feedparser
 requests
 jinja2
+icalendar
+recurring-ical-events
