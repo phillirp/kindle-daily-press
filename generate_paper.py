@@ -63,7 +63,7 @@ def generate_content(date_str, weather, headlines):
     print("Available Gemini models:", available)
 
     # Prefer a Flash model, otherwise use the first available Gemini model
-    model_name = next((m for m in available if "flash" in m), available[0])
+    model_name = "gemini-3.5-flash-lite"
     print("Using model:", model_name)
 
     prompt = f"""
