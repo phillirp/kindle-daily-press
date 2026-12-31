@@ -1,0 +1,5 @@
+google-genai
+weasyprint
+feedparser
+requests
+jinja2
