@@ -7,10 +7,15 @@ from email.message import EmailMessage
 
 import requests
 import feedparser
+import icalendar
+import recurring_ical_events
 from jinja2 import Template
 from weasyprint import HTML
 from google import genai
 from google.genai import types
+
+# Day 1 of your push-up progression (edit this anytime you want to reset)
+PUSHUP_START_DATE = datetime.date(2027, 1, 1)
 
 DEFAULT_FEEDS = [
     "https://feeds.npr.org/1001/rss.xml",
@@ -36,9 +41,75 @@ def get_seattle_weather():
         return "Weather unavailable"
 
 
+def get_workday_schedule(today_date):
+    ics_url = os.environ.get("OUTLOOK_ICS_URL", "").strip()
+    if not ics_url:
+        return []
+    try:
+        resp = requests.get(ics_url, timeout=15)
+        resp.raise_for_status()
+        cal = icalendar.Calendar.from_ical(resp.content)
+        local_tz = ZoneInfo("America/Los_Angeles")
+        start_dt = datetime.datetime.combine(today_date, datetime.time.min, tzinfo=local_tz)
+        end_dt = datetime.datetime.combine(today_date, datetime.time.max, tzinfo=local_tz)
+        events = recurring_ical_events.of(cal).between(start_dt, end_dt)
+
+        agenda = []
+        for ev in events:
+            dtstart = ev.get("DTSTART").dt
+            if isinstance(dtstart, datetime.datetime):
+                t_local = dtstart.astimezone(local_tz)
+                time_label = t_local.strftime("%-I:%M %p")
+                sort_key = t_local.timestamp()
+            else:
+                time_label = "All Day"
+                sort_key = 0
+            title = str(ev.get("SUMMARY", "Busy"))
+            agenda.append({"time": time_label, "title": title, "sort": sort_key})
+
+        agenda.sort(key=lambda x: x["sort"])
+        return agenda
+    except Exception as e:
+        print(f"Calendar fetch skipped: {e}")
+        return []
+
+
+def get_pushup_pyramid(today_date):
+    """Gradual daily pyramid progression from 4-5 max reps up to 100 total reps."""
+    day_num = max(1, (today_date - PUSHUP_START_DATE).days + 1)
+
+    # Target total reps climbs smoothly: starts at 16 on Day 1, hits 100 around Day 85
+    target_total = min(100, 15 + day_num)
+
+    # Determine peak set size (starts at 4 reps, scales gradually up to 10)
+    peak = min(10, 4 + ((day_num - 1) // 12))
+
+    # Build classic pyramid rungs: 1, 2, ... peak ... 2, 1
+    rungs = list(range(1, peak + 1)) + list(range(peak - 1, 0, -1))
+    current_sum = sum(rungs)
+
+    # If target_total is higher than one pyramid, repeat clean sub-max sets
+    extra_reps = max(0, target_total - current_sum)
+    if extra_reps > 0:
+        # Spread extra reps in comfortable sets of 3 to 5 reps (no failure)
+        set_size = 4 if day_num < 30 else 5
+        while extra_reps >= set_size:
+            rungs.append(set_size)
+            extra_reps -= set_size
+        if extra_reps > 0:
+            rungs.append(extra_reps)
+
+    return {
+        "day_num": day_num,
+        "target_total": sum(rungs),
+        "peak": peak,
+        "rungs": rungs,
+        "summary": " – ".join(str(r) for r in rungs),
+    }
+
+
 def get_headlines(max_items=10):
-    env_feeds = os.environ.get("RSS_FEEDS", "").strip()
-    feeds = [f.strip() for f in env_feeds.split(",") if f.strip()] if env_feeds else DEFAULT_FEEDS
+    feeds = DEFAULT_FEEDS
     headlines = []
     for url in feeds:
         try:
@@ -50,25 +121,12 @@ def get_headlines(max_items=10):
     return "\n".join(headlines[:max_items]) or "- No headlines fetched today."
 
 
-def generate_content(date_str, weather, headlines):
+def generate_content(date_str, weather, headlines, day_num):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-
-    # Auto-pick an available Flash model on this API key
-    available = [
-        m.name.replace("models/", "")
-        for m in client.models.list()
-        if "generateContent" in (m.supported_actions or [])
-        and "gemini" in m.name.lower()
-    ]
-    print("Available Gemini models:", available)
-
-    # Prefer a Flash model, otherwise use the first available Gemini model
-    model_name = "gemini-3.5-flash-lite"
-    print("Using model:", model_name)
 
     prompt = f"""
 You are the editor of a crisp, zero-fluff daily newspaper delivered to a Kindle Scribe every morning.
-Today is {date_str} in Seattle, WA ({weather}).
+Today is {date_str} (Program Day {day_num}) in Seattle, WA ({weather}).
 
 Here are today's raw news headlines:
 {headlines}
@@ -77,30 +135,28 @@ Return ONLY valid JSON with this exact schema:
 {{
   "daily_focus": "One sharp, motivating 1-2 sentence framing for the day.",
   "news_briefs": [
-    {{"headline": "Short headline", "summary": "2-3 concise sentences summarizing why it matters."}}
+    {{"headline": "Short headline", "summary": "2 concise sentences summarizing why it matters."}}
   ],
-  "learning": {{
-    "topic": "Short topic name (rotate through systems thinking, leadership, history, mental models, science, or practical engineering)",
-    "subtitle": "Intriguing one-line subtitle",
-    "paragraphs": ["Paragraph 1 (concise)", "Paragraph 2 (concrete example)", "Paragraph 3 (practical application)"],
-    "key_takeaway": "One memorable sentence.",
-    "questions": ["Reflection question 1", "Reflection question 2"]
+  "ai_module": {{
+    "topic": "Short practical AI topic (e.g., RAG, agent workflows, evaluation, prompt architecture, local models)",
+    "lesson": "2 concise, concrete paragraphs explaining the concept and a real-world use case.",
+    "takeaway": "One sharp sentence.",
+    "question": "One short application question to answer by hand."
   }},
-  "workout": {{
-    "title": "Short title for a 20-30 min morning bodyweight/mobility/kettlebell-friendly routine",
-    "notes": "One-sentence warm-up or pacing cue.",
-    "exercises": [
-      {{"name": "Exercise name", "prescription": "e.g., 3 × 12"}}
-    ]
+  "pm_module": {{
+    "topic": "Short IT Project Management topic (e.g., cutover planning, stakeholder alignment, risk registers, vendor management, hybrid Agile/Waterfall)",
+    "lesson": "2 concise, concrete paragraphs geared toward an experienced IT PM running hardware/software modernization projects.",
+    "takeaway": "One sharp sentence.",
+    "question": "One short reflection question to answer by hand."
   }},
   "journal_prompt": "One thoughtful, grounded journal prompt for the morning."
 }}
 
-Include 4 news_briefs and 5-6 exercises. Keep text tight and high-signal so it prints cleanly on 4 pages.
+Include 4 news_briefs. Keep text tight and high-signal so it prints cleanly across 4 pages.
 """
 
     response = client.models.generate_content(
-        model=model_name,
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -136,11 +192,14 @@ def send_to_kindle(pdf_path, date_str):
 
 def main():
     now = datetime.datetime.now(ZoneInfo("America/Los_Angeles"))
+    today_date = now.date()
     date_str = now.strftime("%A, %B %d, %Y")
     weather = get_seattle_weather()
     headlines = get_headlines()
+    agenda = get_workday_schedule(today_date)
+    pushup_plan = get_pushup_pyramid(today_date)
 
-    content = generate_content(date_str, weather, headlines)
+    content = generate_content(date_str, weather, headlines, pushup_plan["day_num"])
 
     with open("template.html", "r", encoding="utf-8") as f:
         template = Template(f.read())
@@ -148,6 +207,8 @@ def main():
     html_out = template.render(
         date_str=date_str,
         weather_summary=weather,
+        agenda=agenda,
+        pushup_plan=pushup_plan,
         content=content,
     )
 
