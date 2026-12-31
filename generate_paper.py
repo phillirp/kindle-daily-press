@@ -53,6 +53,19 @@ def get_headlines(max_items=10):
 def generate_content(date_str, weather, headlines):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
+    # Auto-pick an available Flash model on this API key
+    available = [
+        m.name.replace("models/", "")
+        for m in client.models.list()
+        if "generateContent" in (m.supported_actions or [])
+        and "gemini" in m.name.lower()
+    ]
+    print("Available Gemini models:", available)
+
+    # Prefer a Flash model, otherwise use the first available Gemini model
+    model_name = next((m for m in available if "flash" in m), available[0])
+    print("Using model:", model_name)
+
     prompt = f"""
 You are the editor of a crisp, zero-fluff daily newspaper delivered to a Kindle Scribe every morning.
 Today is {date_str} in Seattle, WA ({weather}).
@@ -87,7 +100,7 @@ Include 4 news_briefs and 5-6 exercises. Keep text tight and high-signal so it p
 """
 
     response = client.models.generate_content(
-        model="gemini-3-flash-preview",
+        model=model_name,
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
