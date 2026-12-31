@@ -87,7 +87,7 @@ Include 4 news_briefs and 5-6 exercises. Keep text tight and high-signal so it p
 """
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-flash-latest",
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
