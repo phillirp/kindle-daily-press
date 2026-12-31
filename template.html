@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: 157mm 210mm;
+    margin: 10mm 11mm 10mm 11mm;
+  }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+    line-height: 1.4;
+    font-size: 10pt;
+  }
+  .page-break { page-break-before: always; }
+
+  /* Masthead */
+  .masthead {
+    border-bottom: 3px solid #000;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .masthead h1 {
+    font-size: 20pt;
+    margin: 0;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .meta-bar {
+    font-family: Arial, sans-serif;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #000;
+    padding-top: 4px;
+  }
+
+  /* Two-column Front Page */
+  .two-col {
+    column-count: 2;
+    column-gap: 14px;
+    column-rule: 0.5px solid #999;
+  }
+  h2 {
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1.5px solid #000;
+    padding-bottom: 2px;
+    margin: 12px 0 6px 0;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 10.5pt;
+    margin: 8px 0 3px 0;
+    break-after: avoid;
+  }
+  p { margin: 0 0 8px 0; }
+
+  /* News items */
+  .brief {
+    margin-bottom: 10px;
+    break-inside: avoid;
+  }
+  .brief strong {
+    display: block;
+    font-family: Arial, sans-serif;
+    font-size: 9.5pt;
+    margin-bottom: 2px;
+  }
+
+  /* Callout box */
+  .box {
+    border: 1.5px solid #000;
+    padding: 8px 10px;
+    margin: 10px 0;
+    break-inside: avoid;
+  }
+
+  /* Workout checklist */
+  .workout-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 9.5pt;
+  }
+  .workout-table th {
+    border-bottom: 2px solid #000;
+    text-align: left;
+    padding: 5px 4px;
+  }
+  .workout-table td {
+    border-bottom: 1px solid #999;
+    padding: 8px 4px;
+  }
+  .checkbox {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid #000;
+    margin-right: 4px;
+  }
+
+  /* Ruled writing lines */
+  .ruled-line {
+    border-bottom: 0.75px solid #888;
+    height: 7.5mm;
+    width: 100%;
+  }
+  .notes-label {
+    font-family: Arial, sans-serif;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 12px;
+    margin-bottom: 2px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+  <!-- PAGE 1: THE FRONT PAGE -->
+  <div class="masthead">
+    <h1>The Morning Dispatch</h1>
+    <div class="meta-bar">
+      <span>{{ date_str }}</span>
+      <span>Seattle, WA &bull; {{ weather_summary }}</span>
+      <span>Daily Edition</span>
+    </div>
+  </div>
+
+  <div class="box">
+    <strong style="font-family: Arial, sans-serif; font-size: 8.5pt; text-transform: uppercase;">Today's Focus</strong>
+    <p style="margin: 3px 0 0 0;">{{ content.daily_focus }}</p>
+  </div>
+
+  <h2>Headlines &amp; Briefing</h2>
+  <div class="two-col">
+    {% for item in content.news_briefs %}
+    <div class="brief">
+      <strong>{{ item.headline }}</strong>
+      <p>{{ item.summary }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="notes-label">Top 3 Priorities (Handwritten)</div>
+  <div class="ruled-line"></div>
+  <div class="ruled-line"></div>
+  <div class="ruled-line"></div>
+
+  <!-- PAGE 2: LEARNING MODULE -->
+  <div class="page-break"></div>
+  <h2>Learning Module: {{ content.learning.topic }}</h2>
+  <p><em>{{ content.learning.subtitle }}</em></p>
+
+  {% for para in content.learning.paragraphs %}
+  <p>{{ para }}</p>
+  {% endfor %}
+
+  <div class="box">
+    <strong style="font-family: Arial, sans-serif; font-size: 8.5pt; text-transform: uppercase;">Key Takeaway</strong>
+    <p style="margin: 3px 0 0 0;">{{ content.learning.key_takeaway }}</p>
+  </div>
+
+  <h3>Reflection &amp; Recall</h3>
+  {% for q in content.learning.questions %}
+  <p style="margin-top: 8px; margin-bottom: 2px;"><strong>{{ loop.index }}. {{ q }}</strong></p>
+  <div class="ruled-line"></div>
+  <div class="ruled-line"></div>
+  {% endfor %}
+
+  <!-- PAGE 3: MOVEMENT & LOG -->
+  <div class="page-break"></div>
+  <h2>Morning Routine: {{ content.workout.title }}</h2>
+  <p>{{ content.workout.notes }}</p>
+
+  <table class="workout-table">
+    <thead>
+      <tr>
+        <th style="width: 10%;">Done</th>
+        <th style="width: 45%;">Exercise</th>
+        <th style="width: 22%;">Sets &times; Reps</th>
+        <th style="width: 23%;">Load / Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ex in content.workout.exercises %}
+      <tr>
+        <td><span class="checkbox"></span></td>
+        <td><strong>{{ ex.name }}</strong></td>
+        <td>{{ ex.prescription }}</td>
+        <td></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="notes-label">Session Notes / Energy / Recovery</div>
+  {% for _ in range(8) %}
+  <div class="ruled-line"></div>
+  {% endfor %}
+
+  <!-- PAGE 4: JOURNAL -->
+  <div class="page-break"></div>
+  <h2>Daily Journal</h2>
+  <div class="box">
+    <p style="margin: 0; font-style: italic;">{{ content.journal_prompt }}</p>
+  </div>
+
+  {% for _ in range(19) %}
+  <div class="ruled-line"></div>
+  {% endfor %}
+
+</body>
+</html>
