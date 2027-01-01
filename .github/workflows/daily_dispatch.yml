@@ -2,7 +2,7 @@ name: Daily Kindle Dispatch
 
 on:
   schedule:
-    # 13:30 UTC = 5:30 AM PST (6:30 AM PDT during Daylight Saving Time)
+    # 13:30 UTC = 4:30 AM PST (5:30 AM PDT during Daylight Saving Time)
     - cron: '30 13 * * *'
   workflow_dispatch: # Lets you trigger a test run manually anytime
 
