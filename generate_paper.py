@@ -20,8 +20,22 @@ PUSHUP_START_DATE = datetime.date(2027, 1, 1)
 DEFAULT_FEEDS = [
     "https://feeds.npr.org/1001/rss.xml",
     "https://feeds.arstechnica.com/arstechnica/index",
+    "https://westseattleblog.com/feed/",
     "https://www.seattletimes.com/seattle-news/feed/",
 ]
+
+DAILY_TOPICS = {
+    "Monday": "a turning point in U.S. or military history",
+    "Tuesday": "an engineering, infrastructure, or science breakthrough (how something everyday actually works)",
+    "Wednesday": "Pacific Northwest or Seattle local history",
+    "Thursday": "economics, decision theory, or a classic mental model",
+    "Friday": "world history or geopolitics",
+    "Saturday": "space, architecture, or an overlooked historical biography",
+    "Sunday": "a surprising historical coincidence or origin story of a common phrase/invention",
+}
+
+today_name = datetime.datetime.now(ZoneInfo("America/Los_Angeles")).strftime("%A")
+today_topic = DAILY_TOPICS[today_name]
 
 
 def get_seattle_weather():
@@ -133,13 +147,13 @@ Here are today's raw news headlines:
 
 Return ONLY valid JSON with this exact schema:
 {{
-  "daily_focus": "One sharp, motivating 1-2 sentence framing for the day.",
+  "daily_focus": "One sharp, motivating 1-2 sentence framing for the day, followed by a quote from one of the Stoics.",
   "news_briefs": [
     {{"headline": "Short headline", "summary": "2 concise sentences summarizing why it matters."}}
   ],
-  "ai_module": {{
+ "ai_module": {{
     "topic": "Short practical AI topic (e.g., RAG, agent workflows, evaluation, prompt architecture, local models)",
-    "lesson": "2 concise, concrete paragraphs explaining the concept and a real-world use case.",
+    "lesson": "2 concise, concrete paragraphs explaining the concept like you're briefing a smart IT Project Manager over coffee—no heavy math, no academic jargon. Define any technical term in 5 words or fewer, use a real-world analogy, and include how it could apply to King County Metro.",
     "takeaway": "One sharp sentence.",
     "question": "One short application question to answer by hand."
   }},
@@ -147,9 +161,13 @@ Return ONLY valid JSON with this exact schema:
     "topic": "Short IT Project Management topic (e.g., cutover planning, stakeholder alignment, risk registers, vendor management, hybrid Agile/Waterfall)",
     "lesson": "2 concise, concrete paragraphs geared toward an experienced IT PM running hardware/software modernization projects.",
     "takeaway": "One sharp sentence.",
-    "question": "One short reflection question to answer by hand."
+    "question": "One short application question to answer by hand."
   }},
-  "journal_prompt": "One thoughtful, grounded journal prompt for the morning."
+  "history_module": {{
+    "topic": "Short, punchy headline about {today_topic}",
+    "lesson": "150-200 words written in a crisp, engaging magazine style—like a short coffee-table essay—on {today_topic}.",
+    "takeaway": "One bolded 'Remember This:' takeaway sentence."
+  }}
 }}
 
 Include 4 news_briefs. Keep text tight and high-signal so it prints cleanly across 4 pages.
