@@ -170,7 +170,7 @@ Return ONLY valid JSON with this exact schema:
   }}
 }}
 
-Include 4 news_briefs. Keep text tight and high-signal so it prints cleanly across 4 pages.
+Include 4 news_briefs. Keep text tight and high-signal so it prints cleanly across 5 pages.
 """
 
     response = client.models.generate_content(
